@@ -57,6 +57,7 @@
     <string name="progress_label">第 %1$d 章，共 %2$d 章 · %3$d%%</string>
     <string name="chapters">章节</string>
     <string name="play">播放</string>
+    <string name="first_page">第一页</string>
     <string name="pause">暂停</string>
     <string name="next_chapter">下一章</string>
     <string name="previous_chapter">上一章</string>

@@ -10,8 +10,8 @@ android {
         applicationId = "com.manu.reader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "QA-v1.7-pre"
+        versionCode = 7
+        versionName = "QA-v1.8-pre"
     }
 
     buildTypes {
@@ -29,6 +29,7 @@ android {
     }
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -39,6 +40,10 @@ android {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    implementation("org.readium.kotlin-toolkit:readium-shared:3.2.0")
+    implementation("org.readium.kotlin-toolkit:readium-streamer:3.2.0")
+    implementation("org.readium.kotlin-toolkit:readium-navigator:3.2.0")
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.activity:activity-ktx:1.10.1")

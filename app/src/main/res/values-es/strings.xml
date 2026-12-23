@@ -59,6 +59,7 @@
     <string name="chapters">Capítulos</string>
 
     <string name="play">Reproducir</string>
+    <string name="first_page">Primera página</string>
     <string name="pause">Pausar</string>
     <string name="next_chapter">Capítulo siguiente</string>
     <string name="previous_chapter">Capítulo anterior</string>

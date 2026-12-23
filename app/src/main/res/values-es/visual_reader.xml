@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visual_voice_unavailable">Configura una voz en CuevaReader para escuchar.</string>
+    <string name="visual_voice_play">Leer en voz alta desde la página visible</string>
+    <string name="visual_voice_no_text">No se pudo extraer texto para leer en voz alta.</string>
+    <string name="visual_voice_page_no_text">Esta página no tiene texto extraíble para leer en voz alta.</string>
+    <string name="visual_pdf_failed_open">Abrir este libro visualmente</string>
+    <string name="visual_epub_title">Lector visual de EPUB</string>
+    <string name="visual_epub_error">No se pudo mostrar el EPUB. Puede estar dañado, ser inaccesible o estar protegido con DRM.</string>
+    <string name="visual_pdf_title">Lector visual de PDF</string>
+    <string name="visual_pdf_error">No se pudo mostrar el PDF. Puede estar dañado, protegido con contraseña, inaccesible o superar los 100 MB.</string>
+    <string name="visual_pdf_page_image">Página del PDF</string>
+    <string name="visual_pdf_page_number">%1$d / %2$d</string>
+    <string name="visual_pdf_page_range">%1$d–%2$d / %3$d</string>
+    <string name="visual_pdf_two_pages">Vista de dos páginas</string>
+    <string name="visual_pdf_previous">Página anterior</string>
+    <string name="visual_pdf_next">Página siguiente</string>
+    <string name="visual_pdf_zoom_out">Reducir ampliación</string>
+    <string name="visual_pdf_zoom_in">Ampliar</string>
+</resources>

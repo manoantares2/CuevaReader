@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visual_voice_unavailable">请先在 CuevaReader 中设置语音以收听。</string>
+    <string name="visual_voice_play">从当前可见页面开始朗读</string>
+    <string name="visual_voice_no_text">无法提取可朗读的文本。</string>
+    <string name="visual_voice_page_no_text">此页面没有可提取的朗读文本。</string>
+    <string name="visual_pdf_failed_open">以视觉模式打开此书</string>
+    <string name="visual_epub_title">EPUB 阅读器</string>
+    <string name="visual_epub_error">无法显示此 EPUB。文件可能已损坏、无法访问或受 DRM 保护。</string>
+    <string name="visual_pdf_title">PDF 阅读器</string>
+    <string name="visual_pdf_error">无法显示此 PDF。文件可能已损坏、受密码保护、无法访问或大于 100 MB。</string>
+    <string name="visual_pdf_page_image">PDF 页面</string>
+    <string name="visual_pdf_page_number">%1$d / %2$d</string>
+    <string name="visual_pdf_page_range">%1$d–%2$d / %3$d</string>
+    <string name="visual_pdf_two_pages">双页视图</string>
+    <string name="visual_pdf_previous">上一页</string>
+    <string name="visual_pdf_next">下一页</string>
+    <string name="visual_pdf_zoom_out">缩小</string>
+    <string name="visual_pdf_zoom_in">放大</string>
+</resources>

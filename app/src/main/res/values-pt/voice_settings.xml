@@ -6,7 +6,7 @@
     <string name="voice_settings_reset">Valores normais</string>
     <string name="voice_settings_unavailable">O mecanismo não está pronto ou não aceita essas configurações.</string>
     <string name="voice_pitch_title">Tom de voz no CuevaReader</string>
-    <string name="voice_pitch_value">Tom: %1$.1f×</string>
+    <string name="voice_pitch_value">Tom: %1$.3f×</string>
     <string name="voice_pitch_hint">Valores menores deixam a voz mais grave; maiores, mais aguda. Afeta apenas o CuevaReader. Alguns mecanismos ignoram o tom. Aplicar durante a leitura reinicia o parágrafo atual.</string>
     <string name="voice_pitch_apply">Aplicar</string>
     <string name="voice_pitch_reset">Tom normal</string>

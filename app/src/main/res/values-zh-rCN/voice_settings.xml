@@ -6,7 +6,7 @@
     <string name="voice_settings_reset">正常值</string>
     <string name="voice_settings_unavailable">引擎尚未就绪或不支持这些设置。</string>
     <string name="voice_pitch_title">CuevaReader 音调设置</string>
-    <string name="voice_pitch_value">音调：%1$.1f×</string>
+    <string name="voice_pitch_value">音调：%1$.3f×</string>
     <string name="voice_pitch_hint">数值越低，声音越低沉；数值越高，声音越尖细。仅影响 CuevaReader。部分引擎会忽略音调设置。朗读时应用此设置会从当前段落开头重新播放。</string>
     <string name="voice_pitch_apply">应用</string>
     <string name="voice_pitch_reset">正常音调</string>

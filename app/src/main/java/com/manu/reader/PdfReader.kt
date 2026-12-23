@@ -40,13 +40,15 @@ object PdfReader {
             val sections = readSections(context, source)
             require(sections.isNotEmpty()) { context.getString(R.string.conversion_no_pdf_text) }
             val paragraphs = mutableListOf<String>()
+            val pageStarts = mutableMapOf<Int, Int>()
             val chapters = sections.map { section ->
                 val chapter = Chapter(section.title, paragraphs.size)
+                section.sourcePage?.let { pageStarts[it] = paragraphs.size }
                 paragraphs += section.paragraphs.flatMap(EpubParser::split)
                 chapter
             }
             val title = displayName(context, uri).substringBeforeLast('.').ifBlank { context.getString(R.string.untitled) }
-            return Book(title, chapters, paragraphs)
+            return Book(title, chapters, paragraphs, pdfPageStarts = pageStarts)
         } finally {
             source.delete()
         }
@@ -71,7 +73,7 @@ object PdfReader {
                         .map { it.replace(Regex("(?<=\\S)\n(?=\\S)"), " ").trim() }
                         .filter(String::isNotBlank)
                     if (paragraphs.isNotEmpty()) {
-                        add(ConvertedSection(context.getString(R.string.converted_page, page), paragraphs, showHeading = false))
+                        add(ConvertedSection(context.getString(R.string.converted_page, page), paragraphs, showHeading = false, sourcePage = page - 1))
                     }
                 }
             }

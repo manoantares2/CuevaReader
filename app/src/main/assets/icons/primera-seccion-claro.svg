@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Primera sección — modo claro</title>
+  <g fill="#416471">
+    <text x="64" y="106" text-anchor="middle"
+          font-family="DejaVu Serif, Georgia, serif" font-size="116"
+          font-weight="700">§</text>
+  </g>
+  <text x="64" y="82" text-anchor="middle" fill="#FFFFFF"
+        font-family="DejaVu Serif, Georgia, serif" font-size="78"
+        font-weight="700">1</text>
+</svg>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visual_voice_unavailable">أعدّ صوتًا في CuevaReader للاستماع.</string>
+    <string name="visual_voice_play">القراءة بصوت عالٍ من الصفحة الظاهرة</string>
+    <string name="visual_voice_no_text">تعذر استخراج نص للقراءة بصوت عالٍ.</string>
+    <string name="visual_voice_page_no_text">لا تحتوي هذه الصفحة على نص قابل للاستخراج للقراءة بصوت عالٍ.</string>
+    <string name="visual_pdf_failed_open">فتح هذا الكتاب للعرض</string>
+    <string name="visual_epub_title">عارض EPUB</string>
+    <string name="visual_epub_error">تعذر عرض ملف EPUB. قد يكون تالفًا أو يتعذر الوصول إليه أو محميًا بإدارة الحقوق الرقمية.</string>
+    <string name="visual_pdf_title">عارض PDF</string>
+    <string name="visual_pdf_error">تعذر عرض ملف PDF. قد يكون تالفًا أو محميًا بكلمة مرور أو يتعذر الوصول إليه أو يتجاوز حجمه 100 ميغابايت.</string>
+    <string name="visual_pdf_page_image">صفحة PDF</string>
+    <string name="visual_pdf_page_number">%1$d / %2$d</string>
+    <string name="visual_pdf_page_range">%1$d–%2$d / %3$d</string>
+    <string name="visual_pdf_two_pages">عرض صفحتين</string>
+    <string name="visual_pdf_previous">الصفحة السابقة</string>
+    <string name="visual_pdf_next">الصفحة التالية</string>
+    <string name="visual_pdf_zoom_out">تصغير</string>
+    <string name="visual_pdf_zoom_in">تكبير</string>
+</resources>

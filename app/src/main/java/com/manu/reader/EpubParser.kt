@@ -9,8 +9,27 @@ import java.io.File
 import java.util.zip.ZipFile
 
 data class Chapter(val title: String, val start: Int)
+data class EpubTextResource(val start: Int, val endExclusive: Int)
 
-class Book(val title: String, val chapters: List<Chapter>, val paragraphs: List<String>) {
+internal fun epubResourceKey(href: String): String {
+    val parts = ArrayDeque<String>()
+    Uri.decode(href.substringBefore('#').substringBefore('?')).split('/').forEach { segment ->
+        when (segment) {
+            "", "." -> Unit
+            ".." -> parts.removeLastOrNull()
+            else -> parts.addLast(segment)
+        }
+    }
+    return parts.joinToString("/")
+}
+
+class Book(
+    val title: String,
+    val chapters: List<Chapter>,
+    val paragraphs: List<String>,
+    val pdfPageStarts: Map<Int, Int> = emptyMap(),
+    val epubResources: Map<String, EpubTextResource> = emptyMap(),
+) {
     // Cumulative character counts; charOffsets[i] is where paragraph i starts.
     val charOffsets: IntArray by lazy {
         IntArray(paragraphs.size + 1).also { for (i in paragraphs.indices) it[i + 1] = it[i] + paragraphs[i].length }
@@ -55,6 +74,7 @@ object EpubParser {
 
         val chapters = mutableListOf<Chapter>()
         val paragraphs = mutableListOf<String>()
+        val resources = mutableMapOf<String, EpubTextResource>()
         // "path" and "path#id" -> index of the first paragraph at or after that point.
         val anchors = mutableMapOf<String, Int>()
         for (ref in opf.getElementsByTag("itemref")) {
@@ -77,6 +97,9 @@ object EpubParser {
                 paragraphs += split(text)
             }
             if (paragraphs.size == start) body.text().trim().takeIf { it.isNotEmpty() }?.let { paragraphs += split(it) }
+            val resource = EpubTextResource(start, paragraphs.size)
+            resources[epubResourceKey(path)] = resource
+            resources[epubResourceKey(href)] = resource
             if (paragraphs.size == start) continue
 
             val heading = body.selectFirst("h1, h2, h3")?.text()?.trim()?.takeIf { it.isNotEmpty() }
@@ -86,7 +109,7 @@ object EpubParser {
         }
         if (paragraphs.isEmpty()) error(context.getString(R.string.error_no_text))
         val toc = runCatching { readToc(context, zip, opf, baseDir, anchors, paragraphs.size) }.getOrDefault(emptyList())
-        return Book(title, if (toc.size >= 2) toc else chapters, paragraphs)
+        return Book(title, if (toc.size >= 2) toc else chapters, paragraphs, epubResources = resources)
     }
 
     // Chapters from the EPUB3 nav document or EPUB2 NCX, mapped to paragraph indices.
