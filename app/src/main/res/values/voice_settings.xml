@@ -6,7 +6,7 @@
     <string name="voice_settings_reset">Normal values</string>
     <string name="voice_settings_unavailable">The engine is not ready or does not accept these settings.</string>
     <string name="voice_pitch_title">Voice pitch in CuevaReader</string>
-    <string name="voice_pitch_value">Pitch: %1$.1f×</string>
+    <string name="voice_pitch_value">Pitch: %1$.3f×</string>
     <string name="voice_pitch_hint">Lower values sound deeper; higher values sound higher. Only affects CuevaReader. Some engines ignore pitch. Applying while reading restarts the current paragraph.</string>
     <string name="voice_pitch_apply">Apply</string>
     <string name="voice_pitch_reset">Normal pitch</string>

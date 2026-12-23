@@ -12,4 +12,5 @@
     <color name="night_surface">#1C1C19</color>
     <color name="night_surface_low">#22221E</color>
     <color name="night_surface_high">#303029</color>
+    <color name="epub_light_text">#121212</color>
 </resources>

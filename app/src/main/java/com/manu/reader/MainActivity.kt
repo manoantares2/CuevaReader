@@ -75,6 +75,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var chapterTitle: TextView
     private lateinit var progressText: TextView
     private lateinit var paragraphText: TextView
+    private var renderedParagraph: String? = null
     private lateinit var errorText: TextView
     private lateinit var loading: ProgressBar
     private lateinit var playPause: ImageButton
@@ -173,19 +174,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.mainGetBooksHelp).setOnClickListener { showGetBooksHelp() }
         findViewById<ImageButton>(R.id.sleepTimer).setOnClickListener { showSleepTimer() }
 
-        val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        findViewById<ImageButton>(R.id.nightMode).apply {
-            setImageResource(if (isDark) R.drawable.ic_light_mode else R.drawable.ic_dark_mode)
-            contentDescription = getString(if (isDark) R.string.light_mode else R.string.dark_mode)
-            setOnClickListener {
-                val mode = if (isDark) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES
-                ThemeTransition.coverColor = MaterialColors.getColor(
-                    this@MainActivity, com.google.android.material.R.attr.colorSurface, Color.BLACK,
-                )
-                getSharedPreferences(ManuReaderApp.PREFS_UI, MODE_PRIVATE).edit { putInt(ManuReaderApp.KEY_NIGHT_MODE, mode) }
-                AppCompatDelegate.setDefaultNightMode(mode)
-            }
-        }
+        ThemeMode.bind(this, findViewById(R.id.nightMode))
 
         val closeDrawerOnBack = object : OnBackPressedCallback(false) {
             override fun handleOnBackPressed() = drawer.close()
@@ -220,8 +209,12 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.openBook).setOnClickListener {
             openDocument.launch(arrayOf(ImportViewModel.EPUB_MIME, "application/pdf", ImportViewModel.DOCX_MIME))
         }
+        findViewById<Button>(R.id.openFailedPdf).setOnClickListener {
+            service?.state?.value?.let { state -> (state.failedBookUri ?: state.bookUri)?.let(::showVisualBook) }
+        }
         chapterTitle.setOnClickListener { showChapters() }
         playPause.setOnClickListener { service?.togglePlayPause() }
+        findViewById<ImageButton>(R.id.firstPage).setOnClickListener { service?.seekTo(0) }
         findViewById<ImageButton>(R.id.prevChapter).setOnClickListener { service?.previousChapter() }
         findViewById<ImageButton>(R.id.nextChapter).setOnClickListener { service?.nextChapter() }
         findViewById<ImageButton>(R.id.prevParagraph).setOnClickListener {
@@ -487,6 +480,18 @@ class MainActivity : AppCompatActivity() {
         service?.loadBook(uri) ?: run { pendingBook = uri }
     }
 
+    private fun isVisualEpub(uri: Uri): Boolean =
+        contentResolver.getType(uri) == ImportViewModel.EPUB_MIME || PdfReader.displayName(this, uri).endsWith(".epub", true)
+
+    private fun showVisualBook(uri: Uri) {
+        val state = service?.state?.value
+        val syncVoice = shouldSyncVisualFromVoice(state, uri)
+        if (!syncVoice) service?.pause()
+        val activity = if (isVisualEpub(uri)) VisualEpubActivity::class.java else VisualPdfActivity::class.java
+        startActivity(Intent(this, activity).setData(uri).putExtra(EXTRA_VISUAL_SYNC_VOICE, syncVoice)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    }
+
     private fun showFolderHelp() {
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.flow_library_title)
@@ -721,6 +726,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.openBook).isEnabled = !converting
         errorText.isVisible = state.error != null
         errorText.text = state.error
+        findViewById<Button>(R.id.openFailedPdf).isVisible = (state.failedBookUri ?: state.bookUri)?.let {
+            runCatching { PdfReader.isPdf(this, it) || isVisualEpub(it) }.getOrDefault(false)
+        } == true && !state.loading
         if (converting) {
             errorText.isVisible = true
             errorText.setText(R.string.conversion_busy)
@@ -734,6 +742,7 @@ class MainActivity : AppCompatActivity() {
             bookTitle.setText(R.string.no_book)
             progressText.text = ""
             paragraphText.text = ""
+            renderedParagraph = null
             return
         }
         val position = state.position.coerceAtMost(book.paragraphs.lastIndex)
@@ -744,9 +753,13 @@ class MainActivity : AppCompatActivity() {
             R.string.progress_label, chapter + 1, book.chapters.size,
             position * 100 / book.paragraphs.size.coerceAtLeast(1),
         )
-        paragraphText.text = book.paragraphs[position]
-        playPause.setImageResource(if (state.playing) R.drawable.ic_pause else R.drawable.ic_play)
-        playPause.contentDescription = getString(if (state.playing) R.string.pause else R.string.play)
+        val paragraph = book.paragraphs[position]
+        if (renderedParagraph != paragraph) {
+            paragraphText.text = paragraph
+            renderedParagraph = paragraph
+        }
+        playPause.setImageResource(if (state.playing || state.preparingVoice) R.drawable.ic_pause else R.drawable.ic_play)
+        playPause.contentDescription = getString(if (state.playing || state.preparingVoice) R.string.pause else R.string.play)
     }
 
     private fun showChapters() {
@@ -810,14 +823,18 @@ class MainActivity : AppCompatActivity() {
             text = getString(R.string.voice_pitch_value, pitch)
         }
         val slider = com.google.android.material.slider.Slider(this).apply {
-            valueFrom = 0.5f
-            valueTo = 2f
-            stepSize = 0.1f
-            value = (kotlin.math.round(pitch * 10) / 10).coerceIn(valueFrom, valueTo)
-            contentDescription = getString(R.string.voice_pitch_title)
+            valueFrom = 0f
+            valueTo = VoicePitchScale.lastIndex.toFloat()
+            stepSize = 1f
+            value = VoicePitchScale.nearestIndex(pitch).toFloat()
+            contentDescription = getString(R.string.voice_pitch_value, pitch)
+            setLabelFormatter { position ->
+                getString(R.string.voice_pitch_value, VoicePitchScale.pitchAt(position.toInt()))
+            }
             addOnChangeListener { _, value, _ ->
-                pitch = value
-                label.text = getString(R.string.voice_pitch_value, value)
+                pitch = VoicePitchScale.pitchAt(value.toInt())
+                label.text = getString(R.string.voice_pitch_value, pitch)
+                contentDescription = label.text
             }
         }
         val content = LinearLayout(this).apply {
@@ -947,6 +964,6 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-private object ThemeTransition {
+internal object ThemeTransition {
     var coverColor: Int? = null
 }

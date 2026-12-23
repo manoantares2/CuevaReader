@@ -27,6 +27,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ManuReader">
 
+        <activity android:name=".VisualPdfActivity" android:exported="false" />
+        <activity android:name=".VisualEpubActivity" android:exported="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

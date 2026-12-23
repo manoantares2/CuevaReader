@@ -34,6 +34,7 @@ import androidx.media.AudioManagerCompat
 import androidx.media.session.MediaButtonReceiver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,15 +43,37 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.BreakIterator
+import java.util.Locale
+
+internal fun speechTextFrom(paragraph: String, offset: Int): String =
+    paragraph.substring(offset.coerceIn(0, paragraph.length))
+
+data class SpokenRange(val paragraph: Int, val start: Int, val end: Int, val isSentence: Boolean)
+
+internal fun spokenSentence(paragraph: String, index: Int, offset: Int): SpokenRange? {
+    if (paragraph.isEmpty()) return null
+    val position = offset.coerceIn(0, paragraph.lastIndex)
+    val boundaries = BreakIterator.getSentenceInstance(Locale.getDefault()).apply { setText(paragraph) }
+    val start = boundaries.preceding(position + 1).takeIf { it != BreakIterator.DONE } ?: 0
+    val end = boundaries.following(position).takeIf { it != BreakIterator.DONE } ?: paragraph.length
+    return SpokenRange(index, start, end, isSentence = true)
+}
 
 class ReaderService : Service() {
 
     data class State(
         val book: Book? = null,
+        val bookUri: Uri? = null,
         val position: Int = 0,
+        val positionOffset: Int = 0,
+        val spokenRange: SpokenRange? = null,
+        val visualPositionUnmapped: Boolean = false,
         val playing: Boolean = false,
+        val preparingVoice: Boolean = false,
         val loading: Boolean = false,
         val error: String? = null,
+        val failedBookUri: Uri? = null,
         val engineName: String? = null,
         val sleepDeadline: Long? = null,
     )
@@ -61,6 +84,7 @@ class ReaderService : Service() {
 
     private val binder = LocalBinder()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var loadJob: Job? = null
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
     private val sleepTimer = SleepTimer(
@@ -83,6 +107,7 @@ class ReaderService : Service() {
     private var tts: TextToSpeech? = null
     private var enginePackage: String? = null
     private var ttsReady = false
+    private var ttsInitFailed = false
     private var playWhenReady = false
     private var resumeOnFocusGain = false
     private var isForeground = false
@@ -91,6 +116,7 @@ class ReaderService : Service() {
     // Incremented on every flush so callbacks from stale utterances are ignored.
     private var generation = 0
     private var lastQueued = -1
+    private val utteranceOffsets = mutableMapOf<Int, Int>()
 
     private val prefs by lazy { getSharedPreferences("reader", MODE_PRIVATE) }
     val voicePitch: Float
@@ -214,10 +240,11 @@ class ReaderService : Service() {
 
     fun initTts() {
         val engine = TtsEngines.selected(this) ?: return
-        if (tts != null && enginePackage == engine.packageName) return
-        pause()
+        if (tts != null && enginePackage == engine.packageName && !ttsInitFailed) return
+        if (_state.value.playing) pause()
         tts?.shutdown()
         ttsReady = false
+        ttsInitFailed = false
         enginePackage = engine.packageName
         _state.update { it.copy(engineName = engine.label, error = null) }
         tts = TextToSpeech(this, { status ->
@@ -234,15 +261,18 @@ class ReaderService : Service() {
                 tts?.setSpeechRate(voiceSpeed)
                 if (playWhenReady) play()
             } else {
-                _state.update { it.copy(error = getString(R.string.error_engine_start, engine.label)) }
+                ttsInitFailed = true
+                playWhenReady = false
+                _state.update { it.copy(preparingVoice = false, error = getString(R.string.error_engine_start, engine.label)) }
             }
         }, engine.packageName)
     }
 
     fun loadBook(uri: Uri, autoPlay: Boolean = false) {
+        loadJob?.cancel()
         pause()
-        _state.update { it.copy(loading = true, error = null) }
-        scope.launch {
+        _state.update { it.copy(loading = true, error = null, failedBookUri = null) }
+        loadJob = scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     if (PdfReader.isPdf(this@ReaderService, uri)) PdfReader.parse(this@ReaderService, uri)
@@ -253,14 +283,16 @@ class ReaderService : Service() {
             result.onSuccess { book ->
                 prefs.edit { putString(KEY_LAST_BOOK, uri.toString()) }
                 val saved = prefs.getInt(positionKey(uri), 0).coerceIn(0, book.paragraphs.lastIndex)
-                _state.update { State(book = book, position = saved, engineName = it.engineName, sleepDeadline = it.sleepDeadline) }
+                val savedOffset = prefs.getInt(positionOffsetKey(uri), 0).coerceIn(0, (book.paragraphs[saved].length - 1).coerceAtLeast(0))
+                val visualUnmapped = prefs.getBoolean(visualUnmappedKey(uri), false)
+                _state.update { State(book = book, bookUri = uri, position = saved, positionOffset = savedOffset, visualPositionUnmapped = visualUnmapped, engineName = it.engineName, sleepDeadline = it.sleepDeadline) }
                 currentUri = uri
                 updateSession()
                 if (autoPlay) play()
             }.onFailure { e ->
                 Log.e(TAG, "Failed to load document", e)
                 IngestionLog.error(this@ReaderService, "open document", uri, e)
-                _state.update { it.copy(loading = false, error = getString(R.string.error_open_book, e.message.orEmpty())) }
+                _state.update { it.copy(loading = false, error = getString(R.string.error_open_book, e.message.orEmpty()), failedBookUri = uri) }
                 if (autoPlay) stop()
             }
         }
@@ -274,11 +306,24 @@ class ReaderService : Service() {
         val book = _state.value.book ?: return
         if (!ttsReady) {
             playWhenReady = true
+            _state.update { it.copy(preparingVoice = true, error = null) }
             initTts()
+            if (tts == null) {
+                playWhenReady = false
+                _state.update { it.copy(preparingVoice = false, error = getString(R.string.visual_voice_unavailable)) }
+            }
             return
         }
         playWhenReady = false
-        if (AudioManagerCompat.requestAudioFocus(audioManager, focusRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
+        _state.update { it.copy(error = null) }
+        if (AudioManagerCompat.requestAudioFocus(audioManager, focusRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            _state.update { it.copy(preparingVoice = false) }
+            return
+        }
+        if (_state.value.visualPositionUnmapped) {
+            _state.update { it.copy(visualPositionUnmapped = false) }
+            savePosition()
+        }
 
         startForegroundCompat()
         session.isActive = true
@@ -294,14 +339,16 @@ class ReaderService : Service() {
         val start = if (_state.value.position >= book.paragraphs.size) 0 else _state.value.position
         generation++
         lastQueued = start - 1
-        enqueue(start, TextToSpeech.QUEUE_FLUSH)
+        utteranceOffsets.clear()
+        enqueue(start, TextToSpeech.QUEUE_FLUSH, if (start == _state.value.position) _state.value.positionOffset else 0)
         enqueue(start + 1)
-        _state.update { it.copy(position = start, playing = true) }
+        _state.update { it.copy(position = start, positionOffset = if (start == it.position) it.positionOffset else 0, playing = true, preparingVoice = false) }
         updateSession()
     }
 
     fun pause(abandonFocus: Boolean = true) {
         playWhenReady = false
+        _state.update { it.copy(preparingVoice = false, spokenRange = null) }
         if (!_state.value.playing) return
         generation++
         tts?.stop()
@@ -316,7 +363,7 @@ class ReaderService : Service() {
         updateSession()
     }
 
-    fun togglePlayPause() = if (_state.value.playing) pause() else play()
+    fun togglePlayPause() = if (_state.value.playing || _state.value.preparingVoice) pause() else play()
 
     fun stop() {
         sleepTimer.cancel()
@@ -327,17 +374,24 @@ class ReaderService : Service() {
         stopSelf()
     }
 
-    fun seekTo(index: Int) {
+    fun seekTo(index: Int, offset: Int = 0) {
         val book = _state.value.book ?: return
         val target = index.coerceIn(0, book.paragraphs.lastIndex)
+        val targetOffset = offset.coerceIn(0, (book.paragraphs[target].length - 1).coerceAtLeast(0))
         if (_state.value.playing) {
-            _state.update { it.copy(position = target) }
+            _state.update { it.copy(position = target, positionOffset = targetOffset, spokenRange = null, visualPositionUnmapped = false) }
+            savePosition()
             play()
         } else {
-            _state.update { it.copy(position = target) }
+            _state.update { it.copy(position = target, positionOffset = targetOffset, spokenRange = null, visualPositionUnmapped = false) }
             savePosition()
             updateSession()
         }
+    }
+
+    fun markVisualPositionUnmapped() {
+        _state.update { it.copy(visualPositionUnmapped = true) }
+        savePosition()
     }
 
     fun nextChapter() {
@@ -359,10 +413,11 @@ class ReaderService : Service() {
         seekTo(target)
     }
 
-    private fun enqueue(index: Int, mode: Int = TextToSpeech.QUEUE_ADD) {
+    private fun enqueue(index: Int, mode: Int = TextToSpeech.QUEUE_ADD, offset: Int = 0) {
         val book = _state.value.book ?: return
         if (index > book.paragraphs.lastIndex || index <= lastQueued) return
-        tts?.speak(book.paragraphs[index], mode, null, "$generation:$index")
+        utteranceOffsets[index] = offset
+        tts?.speak(speechTextFrom(book.paragraphs[index], offset), mode, null, "$generation:$index")
         lastQueued = index
     }
 
@@ -373,6 +428,10 @@ class ReaderService : Service() {
 
         override fun onDone(utteranceId: String) {
             scope.launch { onUtteranceDone(utteranceId) }
+        }
+
+        override fun onRangeStart(utteranceId: String, start: Int, end: Int, frame: Int) {
+            scope.launch { onUtteranceRangeStart(utteranceId, start) }
         }
 
         @Deprecated("Deprecated in Java")
@@ -396,7 +455,12 @@ class ReaderService : Service() {
         val index = parseId(id) ?: return
         wakeLock.acquire(WAKE_LOCK_TIMEOUT)
         val chapterChanged = _state.value.book?.let { it.chapterIndexOf(index) != it.chapterIndexOf(_state.value.position) } ?: false
-        _state.update { it.copy(position = index) }
+        _state.update { state ->
+            val offset = if (index == state.position) state.positionOffset else 0
+            val end = state.book?.paragraphs?.getOrNull(index)?.length ?: offset
+            state.copy(position = index, positionOffset = offset,
+                spokenRange = SpokenRange(index, offset, end, isSentence = false))
+        }
         enqueue(index + 1)
         savePosition()
         if (chapterChanged) updateSession() else updatePlaybackState()
@@ -404,22 +468,42 @@ class ReaderService : Service() {
 
     private fun onUtteranceDone(id: String) {
         val index = parseId(id) ?: return
+        utteranceOffsets.remove(index)
         val book = _state.value.book ?: return
         if (index >= book.paragraphs.lastIndex) {
             pause()
-            _state.update { it.copy(position = book.paragraphs.size) }
+            _state.update { it.copy(position = book.paragraphs.size, positionOffset = 0) }
         } else {
             // Keeps the queue going if an utterance failed before onStart of the next one.
             enqueue(index + 1)
         }
     }
 
+    private fun onUtteranceRangeStart(id: String, start: Int) {
+        val index = parseId(id) ?: return
+        val state = _state.value
+        if (state.position != index) return
+        val paragraph = state.book?.paragraphs?.getOrNull(index) ?: return
+        val offset = ((utteranceOffsets[index] ?: 0) + start).coerceIn(0, (paragraph.length - 1).coerceAtLeast(0))
+        val current = state.spokenRange
+        val sentence = if (current != null && current.isSentence && current.paragraph == index && offset in current.start until current.end) {
+            current
+        } else spokenSentence(paragraph, index, offset)
+        _state.update { it.copy(positionOffset = offset, spokenRange = sentence) }
+    }
+
     private fun savePosition() {
         val uri = currentUri ?: return
-        prefs.edit { putInt(positionKey(uri), _state.value.position) }
+        prefs.edit {
+            putInt(positionKey(uri), _state.value.position)
+            putInt(positionOffsetKey(uri), _state.value.positionOffset)
+            putBoolean(visualUnmappedKey(uri), _state.value.visualPositionUnmapped)
+        }
     }
 
     private fun positionKey(uri: Uri) = "pos_$uri"
+    private fun positionOffsetKey(uri: Uri) = "pos_offset_$uri"
+    private fun visualUnmappedKey(uri: Uri) = "visual_unmapped_$uri"
 
     // Duration and position are estimated from text length so the lock screen can show a chapter progress bar.
     private fun chapterTimes(): Pair<Long, Long>? {
@@ -428,7 +512,7 @@ class ReaderService : Service() {
         val chapter = book.chapterIndexOf(position)
         val start = book.charOffsets[book.chapters[chapter].start]
         val duration = (book.charOffsets[book.chapterEnd(chapter)] - start) * MS_PER_CHAR
-        val elapsed = (book.charOffsets[position] - start) * MS_PER_CHAR
+        val elapsed = (book.charOffsets[position] - start + _state.value.positionOffset) * MS_PER_CHAR
         return duration to elapsed
     }
 

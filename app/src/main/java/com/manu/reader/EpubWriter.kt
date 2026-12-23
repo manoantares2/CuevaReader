@@ -13,7 +13,7 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 // showHeading = false keeps the title for navigation only, so synthetic labels like "Page 3" are not read aloud.
-data class ConvertedSection(val title: String, val paragraphs: List<String>, val showHeading: Boolean = true)
+data class ConvertedSection(val title: String, val paragraphs: List<String>, val showHeading: Boolean = true, val sourcePage: Int? = null)
 
 object EpubWriter {
     private const val MAX_XML_BYTES = 20 * 1024 * 1024

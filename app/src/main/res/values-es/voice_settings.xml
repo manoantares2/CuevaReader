@@ -6,7 +6,7 @@
     <string name="voice_settings_reset">Valores normales</string>
     <string name="voice_settings_unavailable">El motor no está listo o no admite estos ajustes.</string>
     <string name="voice_pitch_title">Tono de voz en CuevaReader</string>
-    <string name="voice_pitch_value">Tono: %1$.1f×</string>
+    <string name="voice_pitch_value">Tono: %1$.3f×</string>
     <string name="voice_pitch_hint">Un valor menor produce un tono más grave y uno mayor, más agudo. Solo afecta a CuevaReader. Algunos motores ignoran el tono. Al aplicarlo durante la lectura, se reinicia el párrafo actual.</string>
     <string name="voice_pitch_apply">Aplicar</string>
     <string name="voice_pitch_reset">Tono normal</string>

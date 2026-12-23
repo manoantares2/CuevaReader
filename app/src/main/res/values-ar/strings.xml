@@ -59,6 +59,7 @@
     <string name="chapters">الفصول</string>
 
     <string name="play">تشغيل</string>
+    <string name="first_page">الصفحة الأولى</string>
     <string name="pause">إيقاف مؤقت</string>
     <string name="next_chapter">الفصل التالي</string>
     <string name="previous_chapter">الفصل السابق</string>

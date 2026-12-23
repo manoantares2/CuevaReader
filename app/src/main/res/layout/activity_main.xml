@@ -34,6 +34,36 @@
 
         <include layout="@layout/setup_guide" />
 
+        <TextView
+            android:id="@+id/errorText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="?attr/colorError"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/openBook"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/open_epub" />
+
+        <ProgressBar
+            android:id="@+id/loading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/openFailedPdf"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/visual_pdf_failed_open"
+            android:visibility="gone" />
+
         <!-- Reader -->
         <LinearLayout
             android:id="@+id/readerSection"
@@ -41,20 +71,6 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/openBook"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/open_epub" />
-            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -76,22 +92,6 @@
                     android:layout_height="wrap_content"
                     android:text="@string/change_engine" />
             </LinearLayout>
-
-            <ProgressBar
-                android:id="@+id/loading"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="16dp"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/errorText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textColor="?attr/colorError"
-                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/bookTitle"
@@ -137,21 +137,40 @@
                 android:visibility="gone">
 
                 <ImageButton
+                    android:id="@+id/firstPage"
+                    style="@style/ControlButton"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginHorizontal="0dp"
+                    android:contentDescription="@string/first_page"
+                    android:tooltipText="@string/first_page"
+                    android:src="@drawable/ic_first_page"
+                    app:tint="@null" />
+
+                <ImageButton
                     android:id="@+id/prevChapter"
                     style="@style/ControlButton"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginHorizontal="0dp"
                     android:contentDescription="@string/previous_chapter"
                     android:src="@drawable/ic_skip_previous" />
 
                 <ImageButton
                     android:id="@+id/prevParagraph"
                     style="@style/ControlButton"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginHorizontal="0dp"
                     android:contentDescription="@string/previous_paragraph"
                     android:src="@drawable/ic_fast_rewind" />
 
                 <ImageButton
                     android:id="@+id/playPause"
                     style="@style/ControlButton"
-                    android:layout_width="72dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginHorizontal="0dp"
                     android:layout_height="72dp"
                     android:contentDescription="@string/play"
                     android:src="@drawable/ic_play" />
@@ -159,12 +178,18 @@
                 <ImageButton
                     android:id="@+id/nextParagraph"
                     style="@style/ControlButton"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginHorizontal="0dp"
                     android:contentDescription="@string/next_paragraph"
                     android:src="@drawable/ic_fast_forward" />
 
                 <ImageButton
                     android:id="@+id/nextChapter"
                     style="@style/ControlButton"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginHorizontal="0dp"
                     android:contentDescription="@string/next_chapter"
                     android:src="@drawable/ic_skip_next" />
             </LinearLayout>

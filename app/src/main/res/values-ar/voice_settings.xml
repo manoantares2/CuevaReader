@@ -6,7 +6,7 @@
     <string name="voice_settings_reset">القيم العادية</string>
     <string name="voice_settings_unavailable">المحرك غير جاهز أو لا يقبل هذه الإعدادات.</string>
     <string name="voice_pitch_title">حدة الصوت في CuevaReader</string>
-    <string name="voice_pitch_value">حدة الصوت: %1$.1f×</string>
+    <string name="voice_pitch_value">حدة الصوت: %1$.3f×</string>
     <string name="voice_pitch_hint">القيم الأقل تجعل الصوت أغلظ، والأعلى تجعله أحدّ. يؤثر ذلك على CuevaReader فقط. بعض المحركات تتجاهل هذا الإعداد. تطبيقه أثناء القراءة يعيد الفقرة الحالية من بدايتها.</string>
     <string name="voice_pitch_apply">تطبيق</string>
     <string name="voice_pitch_reset">الحدة العادية</string>

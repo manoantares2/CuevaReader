@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/visualPdfRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/visualPdfToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:title="@string/visual_pdf_title" />
+
+    <ProgressBar
+        android:id="@+id/visualPdfLoading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal" />
+
+    <TextView
+        android:id="@+id/visualPdfError"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:textColor="?attr/colorError"
+        android:visibility="gone" />
+
+    <com.manu.reader.PdfPageScrollView
+        android:id="@+id/visualPdfScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+        <ScrollView
+            android:id="@+id/visualPdfVerticalScroll"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:fillViewport="true">
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layoutDirection="ltr"
+                android:orientation="horizontal">
+                <FrameLayout
+                    android:id="@+id/visualPdfPageFrame"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content">
+                    <ImageView
+                        android:id="@+id/visualPdfPage"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/visual_pdf_page_image" />
+                    <com.manu.reader.PdfHighlightView
+                        android:id="@+id/visualPdfHighlight"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no" />
+                </FrameLayout>
+                <FrameLayout
+                    android:id="@+id/visualPdfSecondPageFrame"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/visualPdfSecondPage"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/visual_pdf_page_image" />
+                    <com.manu.reader.PdfHighlightView
+                        android:id="@+id/visualPdfSecondHighlight"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no" />
+                </FrameLayout>
+            </LinearLayout>
+        </ScrollView>
+    </com.manu.reader.PdfPageScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/visualPdfPageNumber"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center" />
+        <ImageButton
+            android:id="@+id/visualPdfFirstPage"
+            style="@style/ControlButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="0dp"
+            android:contentDescription="@string/first_page"
+            android:tooltipText="@string/first_page"
+            android:enabled="false"
+            android:src="@drawable/ic_first_page"
+            app:tint="@null" />
+        <ImageButton
+            android:id="@+id/visualNightMode"
+            style="@style/ControlButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="0dp"
+            android:contentDescription="@string/dark_mode"
+            android:src="@drawable/ic_dark_mode" />
+        <ImageButton
+            android:id="@+id/visualPlayPause"
+            style="@style/ControlButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="0dp"
+            android:contentDescription="@string/visual_voice_play"
+            android:enabled="false"
+            android:src="@drawable/ic_play" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/visualPdfTwoPages"
+            style="@style/Widget.Material3.Button.TextButton.Icon"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:checkable="true"
+            android:contentDescription="@string/visual_pdf_two_pages"
+            android:enabled="false"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            app:icon="@drawable/ic_two_pages_mode"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconTint="?attr/colorPrimary" />
+        <ImageButton
+            android:id="@+id/visualPdfZoomOut"
+            style="@style/ControlButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="0dp"
+            android:contentDescription="@string/visual_pdf_zoom_out"
+            android:enabled="false"
+            android:src="@drawable/ic_zoom_out" />
+        <ImageButton
+            android:id="@+id/visualPdfZoomIn"
+            style="@style/ControlButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="0dp"
+            android:contentDescription="@string/visual_pdf_zoom_in"
+            android:enabled="false"
+            android:src="@drawable/ic_zoom_in" />
+    </LinearLayout>
+</LinearLayout>
